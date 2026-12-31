@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DataTable } from "@/components/DataTable";
 import { MonthFilters } from "@/components/MonthFilters";
 import { Banner, KpiCard, PageHeader } from "@/components/ui";
 import { usePnlQuery } from "@/hooks/usePnlQuery";
 import { inrExact } from "@/lib/format";
 
 type AdsRow = {
+  id: string;
   campaignId: string;
   deductionDuration: string;
   deductionDate: string;
@@ -15,10 +17,18 @@ type AdsRow = {
   totalAdsCost: number;
 };
 
+type AdjustmentRow = {
+  id: string;
+  title: string;
+  reason: string;
+  amount: number;
+  date: string;
+};
+
 export default function AdsPage() {
   const { months, month, setMonth, basis, setBasis, query, ready } = usePnlQuery();
   const [ads, setAds] = useState<AdsRow[]>([]);
-  const [adjustments, setAdjustments] = useState<{ title: string; reason: string; amount: number; date: string }[]>([]);
+  const [adjustments, setAdjustments] = useState<AdjustmentRow[]>([]);
   const [kpis, setKpis] = useState<Record<string, number>>({});
   const [error, setError] = useState("");
 
@@ -28,8 +38,10 @@ export default function AdsPage() {
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Could not load ads");
-        setAds(json.ads || []);
-        setAdjustments(json.adjustments || []);
+        setAds((json.ads || []).map((row: Omit<AdsRow, "id">, index: number) => ({ ...row, id: `${row.campaignId}-${index}` })));
+        setAdjustments(
+          (json.adjustments || []).map((row: Omit<AdjustmentRow, "id">, index: number) => ({ ...row, id: `${row.title}-${index}` })),
+        );
         setKpis(json.kpis || {});
         setError("");
       })
@@ -50,62 +62,65 @@ export default function AdsPage() {
         <KpiCard label="Referral" value={inrExact(kpis.referral)} />
         <KpiCard label="Compensation / recovery" value={inrExact(kpis.compensation)} />
       </div>
-      <section className="card table-wrap">
-        <table className="data">
-          <thead>
-            <tr>
-              <th>Campaign</th>
-              <th>Spend date</th>
-              <th>Deducted on</th>
-              <th>Ad cost</th>
-              <th>Credits</th>
-              <th>Net ads</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ads.map((row, index) => (
-              <tr key={`${row.campaignId}-${index}`}>
-                <td>{row.campaignId}</td>
-                <td>{row.deductionDuration}</td>
-                <td>{row.deductionDate}</td>
-                <td>{inrExact(row.adCost)}</td>
-                <td>{inrExact(row.credits)}</td>
-                <td>{inrExact(row.totalAdsCost)}</td>
-              </tr>
-            ))}
-            {!ads.length ? (
-              <tr>
-                <td colSpan={6} className="text-ink-soft">
-                  No ads rows in this month.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </section>
+      <DataTable
+        rows={ads}
+        rowKey={(row) => row.id}
+        resetKey={query}
+        searchPlaceholder="Search campaign or date"
+        searchText={(row) => `${row.campaignId} ${row.deductionDuration} ${row.deductionDate}`}
+        empty="No ads rows in this month."
+        columns={[
+          { key: "campaignId", header: "Campaign", sortable: true, sortValue: (row) => row.campaignId, render: (row) => row.campaignId },
+          {
+            key: "deductionDuration",
+            header: "Spend date",
+            sortable: true,
+            sortValue: (row) => row.deductionDuration,
+            render: (row) => row.deductionDuration,
+          },
+          {
+            key: "deductionDate",
+            header: "Deducted on",
+            sortable: true,
+            sortValue: (row) => row.deductionDate,
+            render: (row) => row.deductionDate,
+          },
+          { key: "adCost", header: "Ad cost", align: "right", sortable: true, sortValue: (row) => row.adCost, render: (row) => inrExact(row.adCost) },
+          { key: "credits", header: "Credits", align: "right", sortable: true, sortValue: (row) => row.credits, render: (row) => inrExact(row.credits) },
+          {
+            key: "totalAdsCost",
+            header: "Net ads",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.totalAdsCost,
+            render: (row) => inrExact(row.totalAdsCost),
+          },
+        ]}
+      />
       {adjustments.length ? (
-        <section className="card mt-5 table-wrap">
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Adjustment</th>
-                <th>Date</th>
-                <th>Reason</th>
-                <th>Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {adjustments.map((row, index) => (
-                <tr key={`${row.title}-${index}`}>
-                  <td>{row.title}</td>
-                  <td>{row.date}</td>
-                  <td>{row.reason}</td>
-                  <td>{inrExact(row.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+        <div className="mt-5">
+          <DataTable
+            rows={adjustments}
+            rowKey={(row) => row.id}
+            resetKey={query}
+            searchPlaceholder="Search adjustment"
+            searchText={(row) => `${row.title} ${row.reason} ${row.date}`}
+            empty="No adjustments in this month."
+            columns={[
+              { key: "title", header: "Adjustment", sortable: true, sortValue: (row) => row.title, render: (row) => row.title },
+              { key: "date", header: "Date", sortable: true, sortValue: (row) => row.date, render: (row) => row.date },
+              { key: "reason", header: "Reason", sortable: true, sortValue: (row) => row.reason, render: (row) => row.reason },
+              {
+                key: "amount",
+                header: "Amount",
+                align: "right",
+                sortable: true,
+                sortValue: (row) => row.amount,
+                render: (row) => inrExact(row.amount),
+              },
+            ]}
+          />
+        </div>
       ) : null}
     </div>
   );

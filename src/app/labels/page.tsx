@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DataTable } from "@/components/DataTable";
 import { Banner, PageHeader } from "@/components/ui";
 
 const DEFAULT_REVIEW =
@@ -23,7 +24,9 @@ export default function LabelsPage() {
 
   useEffect(() => {
     const saved = window.localStorage.getItem("meesho-label-review");
-    if (saved) setReview(saved);
+    if (!saved) return;
+    const timer = window.setTimeout(() => setReview(saved), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function processLabels() {
@@ -103,27 +106,21 @@ export default function LabelsPage() {
               </a>
             ) : null}
           </div>
-          <div className="table-wrap mt-3">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Page</th>
-                  <th>Customer</th>
-                  <th>Thank you</th>
-                  <th>Review</th>
-                </tr>
-              </thead>
-              <tbody>
-                {labels.map((row) => (
-                  <tr key={row.page}>
-                    <td>{row.page}</td>
-                    <td>{row.customerName}</td>
-                    <td>{row.message}</td>
-                    <td>{row.review || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-3">
+            <DataTable
+              rows={labels}
+              rowKey={(row) => String(row.page)}
+              searchPlaceholder="Search customer or page"
+              searchText={(row) => `${row.page} ${row.customerName} ${row.message} ${row.review}`}
+              empty="No labels yet."
+              defaultPageSize={10}
+              columns={[
+                { key: "page", header: "Page", sortable: true, sortValue: (row) => row.page, render: (row) => row.page },
+                { key: "customerName", header: "Customer", sortable: true, sortValue: (row) => row.customerName, render: (row) => row.customerName },
+                { key: "message", header: "Thank you", render: (row) => row.message },
+                { key: "review", header: "Review", render: (row) => row.review || "—" },
+              ]}
+            />
           </div>
           {pdfUrl ? <iframe title="Thank you labels preview" src={pdfUrl} className="mt-4 h-[720px] w-full rounded-2xl border border-line" /> : null}
         </section>

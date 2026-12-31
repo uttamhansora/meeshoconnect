@@ -21,6 +21,11 @@ export async function connectDb() {
   if (!uri) {
     throw new Error("MONGODB_URI is missing. Add it in .env.local or Vercel environment variables.");
   }
+  if (/cluster0\.example\.mongodb\.net|USER:PASSWORD/i.test(uri)) {
+    throw new Error(
+      "MONGODB_URI is still the example placeholder. Replace cluster0.example.mongodb.net with your real Atlas host, then restart or redeploy.",
+    );
+  }
 
   if (cache.conn) return cache.conn;
 

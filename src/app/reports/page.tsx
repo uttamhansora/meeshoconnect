@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { DataTable } from "@/components/DataTable";
 import { MonthFilters } from "@/components/MonthFilters";
 import { Banner, EmptyState, Money, PageHeader, ResultPill } from "@/components/ui";
 import { usePnlQuery } from "@/hooks/usePnlQuery";
@@ -17,6 +18,7 @@ type OrderRow = {
   settlement: number;
   cogs: number;
   packagingCost: number;
+  listedPrice: number;
   profit: number;
   result: string;
 };
@@ -45,7 +47,7 @@ export default function ReportsPage() {
   const { months, month, setMonth, basis, setBasis, query, ready } = usePnlQuery();
   const [kpis, setKpis] = useState<Record<string, number> | null>(null);
   const [states, setStates] = useState<{ state: string; orders: number; settlement: number; profit: number }[]>([]);
-  const [pending, setPending] = useState<{ subOrderNo: string; productName: string; orderStatus: string; listedPrice: number }[]>([]);
+  const [pending, setPending] = useState<OrderRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [monthly, setMonthly] = useState<MonthRow[]>([]);
@@ -149,202 +151,216 @@ export default function ReportsPage() {
             </div>
           </section>
 
-          <section className="card mt-5 table-wrap">
-            <div className="px-5 pt-5 font-display text-2xl">Month-wise profit</div>
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Month</th>
-                  <th>Paid orders</th>
-                  <th>Settlement</th>
-                  <th>Ads</th>
-                  <th>Total profit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {monthly.map((row) => (
-                  <tr key={row.month}>
-                    <td>{monthLabel(row.month)}</td>
-                    <td>{row.orders}</td>
-                    <td>{inrExact(row.settlement)}</td>
-                    <td>{inrExact(row.ads)}</td>
-                    <td>
-                      <Money value={row.profit} />
-                    </td>
-                  </tr>
-                ))}
-                <tr>
-                  <td className="font-semibold">All months</td>
-                  <td className="font-semibold">{monthly.reduce((sum, row) => sum + row.orders, 0)}</td>
-                  <td className="font-semibold">{inrExact(monthly.reduce((sum, row) => sum + row.settlement, 0))}</td>
-                  <td className="font-semibold">{inrExact(monthly.reduce((sum, row) => sum + row.ads, 0))}</td>
-                  <td className="font-semibold">
-                    <Money value={monthly.reduce((sum, row) => sum + row.profit, 0)} />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
+          <div className="mt-5">
+            <h2 className="mb-3 font-display text-2xl">Month-wise profit</h2>
+            <DataTable
+              rows={monthly}
+              rowKey={(row) => row.month}
+              resetKey={query}
+              searchPlaceholder="Search month"
+              searchText={(row) => `${row.month} ${monthLabel(row.month)}`}
+              empty="No monthly rows."
+              defaultPageSize={10}
+              columns={[
+                { key: "month", header: "Month", sortable: true, sortValue: (row) => row.month, render: (row) => monthLabel(row.month) },
+                { key: "orders", header: "Paid orders", align: "right", sortable: true, sortValue: (row) => row.orders, render: (row) => row.orders },
+                {
+                  key: "settlement",
+                  header: "Settlement",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.settlement,
+                  render: (row) => inrExact(row.settlement),
+                },
+                { key: "ads", header: "Ads", align: "right", sortable: true, sortValue: (row) => row.ads, render: (row) => inrExact(row.ads) },
+                {
+                  key: "profit",
+                  header: "Total profit",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.profit,
+                  render: (row) => <Money value={row.profit} />,
+                },
+              ]}
+            />
+          </div>
 
-          <section className="card mt-5 table-wrap">
-            <div className="px-5 pt-5 font-display text-2xl">Product-wise profit</div>
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>SKU</th>
-                  <th>Product</th>
-                  <th>Orders</th>
-                  <th>Settlement</th>
-                  <th>Cost</th>
-                  <th>Profit</th>
-                  <th>Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((row) => (
-                  <tr key={row.sku}>
-                    <td>{row.sku}</td>
-                    <td>{row.productName}</td>
-                    <td>{row.orders}</td>
-                    <td>{inrExact(row.settlement)}</td>
-                    <td>{inrExact(row.cogs + row.packaging)}</td>
-                    <td>
-                      <Money value={row.profit} />
-                    </td>
-                    <td>
-                      <ResultPill result={row.result} />
-                    </td>
-                  </tr>
-                ))}
-                <tr>
-                  <td className="font-semibold" colSpan={2}>
-                    Total
-                  </td>
-                  <td className="font-semibold">{products.reduce((sum, row) => sum + row.orders, 0)}</td>
-                  <td className="font-semibold">{inrExact(products.reduce((sum, row) => sum + row.settlement, 0))}</td>
-                  <td className="font-semibold">
-                    {inrExact(products.reduce((sum, row) => sum + row.cogs + row.packaging, 0))}
-                  </td>
-                  <td className="font-semibold">
-                    <Money value={products.reduce((sum, row) => sum + row.profit, 0)} />
-                  </td>
-                  <td />
-                </tr>
-              </tbody>
-            </table>
-          </section>
+          <div className="mt-5">
+            <h2 className="mb-3 font-display text-2xl">Product-wise profit</h2>
+            <DataTable
+              rows={products}
+              rowKey={(row) => row.sku}
+              resetKey={query}
+              searchPlaceholder="Search SKU or product"
+              searchText={(row) => `${row.sku} ${row.productName} ${row.result}`}
+              empty="No products in this view."
+              columns={[
+                { key: "sku", header: "SKU", sortable: true, sortValue: (row) => row.sku, render: (row) => row.sku },
+                {
+                  key: "productName",
+                  header: "Product",
+                  sortable: true,
+                  sortValue: (row) => row.productName,
+                  render: (row) => <div className="max-w-sm text-ink-soft">{row.productName}</div>,
+                },
+                { key: "orders", header: "Orders", align: "right", sortable: true, sortValue: (row) => row.orders, render: (row) => row.orders },
+                {
+                  key: "settlement",
+                  header: "Settlement",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.settlement,
+                  render: (row) => inrExact(row.settlement),
+                },
+                {
+                  key: "cost",
+                  header: "Cost",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.cogs + row.packaging,
+                  render: (row) => inrExact(row.cogs + row.packaging),
+                },
+                {
+                  key: "profit",
+                  header: "Profit",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.profit,
+                  render: (row) => <Money value={row.profit} />,
+                },
+                { key: "result", header: "Result", sortable: true, sortValue: (row) => row.result, render: (row) => <ResultPill result={row.result} /> },
+              ]}
+            />
+          </div>
 
-          <section className="card mt-5 table-wrap">
-            <div className="px-5 pt-5 font-display text-2xl">Order-wise profit</div>
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Sub order</th>
-                  <th>Product</th>
-                  <th>Status</th>
-                  <th>Settlement</th>
-                  <th>Cost</th>
-                  <th>Profit</th>
-                  <th>Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paidOrders.map((row) => (
-                  <tr key={row.subOrderNo}>
-                    <td>
+          <div className="mt-5">
+            <h2 className="mb-3 font-display text-2xl">Order-wise profit</h2>
+            <DataTable
+              rows={paidOrders}
+              rowKey={(row) => row.subOrderNo}
+              resetKey={query}
+              searchPlaceholder="Search order, SKU, product, state"
+              searchText={(row) => `${row.subOrderNo} ${row.sku} ${row.productName} ${row.customerState} ${row.paymentStatus}`}
+              empty="No paid orders in this view."
+              columns={[
+                {
+                  key: "subOrderNo",
+                  header: "Sub order",
+                  sortable: true,
+                  sortValue: (row) => row.subOrderNo,
+                  render: (row) => (
+                    <>
                       <div className="font-medium">{row.subOrderNo}</div>
                       <div className="text-xs text-ink-soft">
                         {row.orderDate} · {row.customerState || "—"}
                       </div>
-                    </td>
-                    <td>
+                    </>
+                  ),
+                },
+                {
+                  key: "sku",
+                  header: "Product",
+                  sortable: true,
+                  sortValue: (row) => row.sku,
+                  render: (row) => (
+                    <>
                       <div>{row.sku}</div>
                       <div className="max-w-xs text-xs text-ink-soft">{row.productName}</div>
-                    </td>
-                    <td>{row.paymentStatus || row.orderStatus}</td>
-                    <td>{inrExact(row.settlement)}</td>
-                    <td>{inrExact(row.cogs + row.packagingCost)}</td>
-                    <td>
-                      <Money value={row.profit} />
-                    </td>
-                    <td>
-                      <ResultPill result={row.result} />
-                    </td>
-                  </tr>
-                ))}
-                <tr>
-                  <td className="font-semibold" colSpan={3}>
-                    Total paid orders
-                  </td>
-                  <td className="font-semibold">{inrExact(paidOrders.reduce((sum, row) => sum + row.settlement, 0))}</td>
-                  <td className="font-semibold">
-                    {inrExact(paidOrders.reduce((sum, row) => sum + row.cogs + row.packagingCost, 0))}
-                  </td>
-                  <td className="font-semibold">
-                    <Money value={paidOrders.reduce((sum, row) => sum + row.profit, 0)} />
-                  </td>
-                  <td />
-                </tr>
-              </tbody>
-            </table>
-          </section>
+                    </>
+                  ),
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  sortable: true,
+                  sortValue: (row) => row.paymentStatus || row.orderStatus,
+                  render: (row) => row.paymentStatus || row.orderStatus,
+                },
+                {
+                  key: "settlement",
+                  header: "Settlement",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.settlement,
+                  render: (row) => inrExact(row.settlement),
+                },
+                {
+                  key: "cost",
+                  header: "Cost",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.cogs + row.packagingCost,
+                  render: (row) => inrExact(row.cogs + row.packagingCost),
+                },
+                {
+                  key: "profit",
+                  header: "Profit",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.profit,
+                  render: (row) => <Money value={row.profit} />,
+                },
+                { key: "result", header: "Result", sortable: true, sortValue: (row) => row.result, render: (row) => <ResultPill result={row.result} /> },
+              ]}
+            />
+          </div>
 
-          <section className="card mt-5 table-wrap">
-            <div className="px-5 pt-5 font-display text-2xl">State-wise profit</div>
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>State</th>
-                  <th>Orders</th>
-                  <th>Settlement</th>
-                  <th>Profit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {states.map((row) => (
-                  <tr key={row.state}>
-                    <td>{row.state}</td>
-                    <td>{row.orders}</td>
-                    <td>{inrExact(row.settlement)}</td>
-                    <td>
-                      <Money value={row.profit} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+          <div className="mt-5">
+            <h2 className="mb-3 font-display text-2xl">State-wise profit</h2>
+            <DataTable
+              rows={states}
+              rowKey={(row) => row.state}
+              resetKey={query}
+              searchPlaceholder="Search state"
+              searchText={(row) => row.state}
+              empty="No state rows."
+              columns={[
+                { key: "state", header: "State", sortable: true, sortValue: (row) => row.state, render: (row) => row.state },
+                { key: "orders", header: "Orders", align: "right", sortable: true, sortValue: (row) => row.orders, render: (row) => row.orders },
+                {
+                  key: "settlement",
+                  header: "Settlement",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.settlement,
+                  render: (row) => inrExact(row.settlement),
+                },
+                {
+                  key: "profit",
+                  header: "Profit",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.profit,
+                  render: (row) => <Money value={row.profit} />,
+                },
+              ]}
+            />
+          </div>
 
-          <section className="card mt-5 table-wrap">
-            <div className="px-5 pt-5 font-display text-2xl">Orders still waiting for payment</div>
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Sub order</th>
-                  <th>Product</th>
-                  <th>Status</th>
-                  <th>Listed price</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pending.slice(0, 50).map((row) => (
-                  <tr key={row.subOrderNo}>
-                    <td>{row.subOrderNo}</td>
-                    <td>{row.productName}</td>
-                    <td>{row.orderStatus}</td>
-                    <td>{inrExact(row.listedPrice)}</td>
-                  </tr>
-                ))}
-                {!pending.length ? (
-                  <tr>
-                    <td colSpan={4} className="text-ink-soft">
-                      Every uploaded order in this view has a payment row.
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </section>
+          <div className="mt-5">
+            <h2 className="mb-3 font-display text-2xl">Orders still waiting for payment</h2>
+            <DataTable
+              rows={pending}
+              rowKey={(row) => row.subOrderNo}
+              resetKey={query}
+              searchPlaceholder="Search pending order or product"
+              searchText={(row) => `${row.subOrderNo} ${row.productName} ${row.orderStatus}`}
+              empty="Every uploaded order in this view has a payment row."
+              columns={[
+                { key: "subOrderNo", header: "Sub order", sortable: true, sortValue: (row) => row.subOrderNo, render: (row) => row.subOrderNo },
+                { key: "productName", header: "Product", sortable: true, sortValue: (row) => row.productName, render: (row) => row.productName },
+                { key: "orderStatus", header: "Status", sortable: true, sortValue: (row) => row.orderStatus, render: (row) => row.orderStatus },
+                {
+                  key: "listedPrice",
+                  header: "Listed price",
+                  align: "right",
+                  sortable: true,
+                  sortValue: (row) => row.listedPrice,
+                  render: (row) => inrExact(row.listedPrice),
+                },
+              ]}
+            />
+          </div>
         </>
       ) : null}
 

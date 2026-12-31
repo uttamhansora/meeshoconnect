@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DataTable } from "@/components/DataTable";
 import { MonthFilters } from "@/components/MonthFilters";
 import { Banner, Money, PageHeader, ResultPill } from "@/components/ui";
 import { usePnlQuery } from "@/hooks/usePnlQuery";
@@ -25,7 +26,6 @@ type OrderRow = {
 
 export default function OrdersPage() {
   const { months, month, setMonth, basis, setBasis, query, ready } = usePnlQuery();
-  const [q, setQ] = useState("");
   const [result, setResult] = useState("all");
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [kpis, setKpis] = useState<Record<string, number> | null>(null);
@@ -34,7 +34,6 @@ export default function OrdersPage() {
   useEffect(() => {
     if (!ready) return;
     const params = new URLSearchParams(query);
-    if (q) params.set("q", q);
     if (result !== "all") params.set("result", result);
     fetch(`/api/orders?${params}`)
       .then(async (res) => {
@@ -45,7 +44,7 @@ export default function OrdersPage() {
         setError("");
       })
       .catch((err: Error) => setError(err.message));
-  }, [query, q, result, ready]);
+  }, [query, result, ready]);
 
   return (
     <div>
@@ -80,75 +79,107 @@ export default function OrdersPage() {
           </div>
         </div>
       ) : null}
-      <div className="mb-4 flex flex-wrap gap-2">
-        <input
-          value={q}
-          onChange={(event) => setQ(event.target.value)}
-          placeholder="Search order, SKU, product, state"
-          className="min-w-64 flex-1 rounded-full border border-line bg-card px-4 py-2 text-sm"
-        />
-        <select value={result} onChange={(event) => setResult(event.target.value)} className="rounded-full border border-line bg-card px-4 py-2 text-sm">
-          <option value="all">All results</option>
-          <option value="profit">Profit</option>
-          <option value="loss">Loss</option>
-          <option value="pending">Pending payment</option>
-        </select>
-        <a href={`/api/export?type=orders&${query}`} className="rounded-full bg-ink px-4 py-2 text-sm text-white">
-          Export CSV
-        </a>
-      </div>
-      <div className="card table-wrap">
-        <table className="data">
-          <thead>
-            <tr>
-              <th>Sub order</th>
-              <th>Product</th>
-              <th>Status</th>
-              <th>Listed</th>
-              <th>Settlement</th>
-              <th>Cost</th>
-              <th>Profit</th>
-              <th>Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((row) => (
-              <tr key={row.subOrderNo}>
-                <td>
-                  <div className="font-medium">{row.subOrderNo}</div>
-                  <div className="text-xs text-ink-soft">
-                    {row.orderDate} · {row.customerState || "—"}
-                  </div>
-                </td>
-                <td>
-                  <div>{row.sku}</div>
-                  <div className="max-w-xs text-xs text-ink-soft">{row.productName}</div>
-                </td>
-                <td>
-                  <div>{row.paymentStatus || row.orderStatus}</div>
-                  <div className="text-xs text-ink-soft">{row.paymentDate || "Unpaid"}</div>
-                </td>
-                <td>{inrExact(row.listedPrice)}</td>
-                <td>{inrExact(row.settlement)}</td>
-                <td>{inrExact(row.cogs + row.packagingCost)}</td>
-                <td>
-                  <Money value={row.profit} />
-                </td>
-                <td>
-                  <ResultPill result={row.result} />
-                </td>
-              </tr>
-            ))}
-            {!orders.length ? (
-              <tr>
-                <td colSpan={8} className="text-ink-soft">
-                  No orders for this filter.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </div>
+
+      <DataTable
+        rows={orders}
+        rowKey={(row) => row.subOrderNo}
+        resetKey={`${query}-${result}`}
+        searchPlaceholder="Search order, SKU, product, state"
+        searchText={(row) => `${row.subOrderNo} ${row.sku} ${row.productName} ${row.customerState} ${row.paymentStatus} ${row.orderStatus}`}
+        empty="No orders for this filter."
+        toolbar={
+          <>
+            <select value={result} onChange={(event) => setResult(event.target.value)} className="rounded-full border border-line bg-card px-4 py-2 text-sm">
+              <option value="all">All results</option>
+              <option value="profit">Profit</option>
+              <option value="loss">Loss</option>
+              <option value="pending">Pending payment</option>
+            </select>
+            <a href={`/api/export?type=orders&${query}`} className="rounded-full bg-ink px-4 py-2 text-sm text-white">
+              Export CSV
+            </a>
+          </>
+        }
+        columns={[
+          {
+            key: "subOrderNo",
+            header: "Sub order",
+            sortable: true,
+            sortValue: (row) => row.subOrderNo,
+            render: (row) => (
+              <>
+                <div className="font-medium">{row.subOrderNo}</div>
+                <div className="text-xs text-ink-soft">
+                  {row.orderDate} · {row.customerState || "—"}
+                </div>
+              </>
+            ),
+          },
+          {
+            key: "sku",
+            header: "Product",
+            sortable: true,
+            sortValue: (row) => row.sku,
+            render: (row) => (
+              <>
+                <div>{row.sku}</div>
+                <div className="max-w-xs text-xs text-ink-soft">{row.productName}</div>
+              </>
+            ),
+          },
+          {
+            key: "status",
+            header: "Status",
+            sortable: true,
+            sortValue: (row) => row.paymentStatus || row.orderStatus,
+            render: (row) => (
+              <>
+                <div>{row.paymentStatus || row.orderStatus}</div>
+                <div className="text-xs text-ink-soft">{row.paymentDate || "Unpaid"}</div>
+              </>
+            ),
+          },
+          {
+            key: "listedPrice",
+            header: "Listed",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.listedPrice,
+            render: (row) => inrExact(row.listedPrice),
+          },
+          {
+            key: "settlement",
+            header: "Settlement",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.settlement,
+            render: (row) => inrExact(row.settlement),
+          },
+          {
+            key: "cost",
+            header: "Cost",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.cogs + row.packagingCost,
+            render: (row) => inrExact(row.cogs + row.packagingCost),
+          },
+          {
+            key: "profit",
+            header: "Profit",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.profit,
+            render: (row) => <Money value={row.profit} />,
+          },
+          {
+            key: "result",
+            header: "Result",
+            sortable: true,
+            sortValue: (row) => row.result,
+            render: (row) => <ResultPill result={row.result} />,
+          },
+        ]}
+      />
     </div>
   );
 }

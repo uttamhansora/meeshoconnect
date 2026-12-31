@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { DataTable } from "@/components/DataTable";
 import { MonthFilters } from "@/components/MonthFilters";
 import { Banner, Money, PageHeader, ResultPill } from "@/components/ui";
 import { usePnlQuery } from "@/hooks/usePnlQuery";
@@ -63,26 +64,10 @@ function ProductsView() {
       <PageHeader
         eyebrow="SKU wise"
         title="Which products make money"
-        subtitle="Green cards are profitable SKUs. Red cards are losing money after settlement, returns and your cost price."
+        subtitle="The table shows every SKU after settlement, returns and your cost price. Sort or search to find profit and loss quickly."
         actions={<MonthFilters months={months} month={month} basis={basis} onMonth={setMonth} onBasis={setBasis} />}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-
-      <div className="mb-4 flex flex-wrap gap-2">
-        {["all", "profit", "loss"].map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => setResult(item)}
-            className={`rounded-full px-4 py-2 text-sm capitalize ${result === item ? "bg-ink text-white" : "border border-line bg-card"}`}
-          >
-            {item}
-          </button>
-        ))}
-        <a href={`/api/export?type=products&${query}`} className="rounded-full bg-rose px-4 py-2 text-sm text-white">
-          Export CSV
-        </a>
-      </div>
 
       <div className="mb-5 grid gap-3 md:grid-cols-3">
         <div className={`card p-4 ${totalProfit >= 0 ? "bg-profit-soft" : "bg-loss-soft"}`}>
@@ -101,29 +86,103 @@ function ProductsView() {
         </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {products.map((row) => (
-          <article key={row.sku} className={`card p-4 ${row.result === "loss" ? "bg-loss-soft" : row.result === "profit" ? "bg-profit-soft" : ""}`}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="font-semibold">{row.sku}</div>
-                <div className="mt-1 text-xs text-ink-soft">{row.productName}</div>
-              </div>
-              <ResultPill result={row.result} />
-            </div>
-            <div className="mt-4 font-display text-3xl">
-              <Money value={row.profit} />
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-ink-soft">
-              <div>Orders {row.orders}</div>
-              <div>Return {pct(row.returnRate)}</div>
-              <div>Settlement {inrExact(row.settlement)}</div>
-              <div>Cost {inrExact(row.cogs + row.packaging)}</div>
-            </div>
-            {row.costMissing ? <div className="mt-3 text-xs font-semibold text-gold">Cost price missing</div> : null}
-          </article>
-        ))}
-      </div>
+      <DataTable
+        rows={products}
+        rowKey={(row) => row.sku}
+        resetKey={`${query}-${result}`}
+        searchPlaceholder="Search SKU or product"
+        searchText={(row) => `${row.sku} ${row.productName} ${row.result}`}
+        empty="No products for this filter."
+        toolbar={
+          <>
+            {["all", "profit", "loss"].map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setResult(item)}
+                className={`rounded-full px-4 py-2 text-sm capitalize ${result === item ? "bg-ink text-white" : "border border-line bg-card"}`}
+              >
+                {item}
+              </button>
+            ))}
+            <a href={`/api/export?type=products&${query}`} className="rounded-full bg-rose px-4 py-2 text-sm text-white">
+              Export CSV
+            </a>
+          </>
+        }
+        columns={[
+          {
+            key: "sku",
+            header: "SKU",
+            sortable: true,
+            sortValue: (row) => row.sku,
+            render: (row) => (
+              <>
+                <div className="font-medium">{row.sku}</div>
+                {row.costMissing ? <div className="text-xs font-semibold text-gold">Cost price missing</div> : null}
+              </>
+            ),
+          },
+          {
+            key: "productName",
+            header: "Product",
+            sortable: true,
+            sortValue: (row) => row.productName,
+            render: (row) => <div className="max-w-sm text-ink-soft">{row.productName}</div>,
+          },
+          { key: "orders", header: "Orders", align: "right", sortable: true, sortValue: (row) => row.orders, render: (row) => row.orders },
+          { key: "delivered", header: "Delivered", align: "right", sortable: true, sortValue: (row) => row.delivered, render: (row) => row.delivered },
+          { key: "returns", header: "Returns", align: "right", sortable: true, sortValue: (row) => row.returns, render: (row) => row.returns },
+          { key: "rto", header: "RTO", align: "right", sortable: true, sortValue: (row) => row.rto, render: (row) => row.rto },
+          {
+            key: "returnRate",
+            header: "Return %",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.returnRate,
+            render: (row) => pct(row.returnRate),
+          },
+          {
+            key: "settlement",
+            header: "Settlement",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.settlement,
+            render: (row) => inrExact(row.settlement),
+          },
+          {
+            key: "cost",
+            header: "Cost",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.cogs + row.packaging,
+            render: (row) => inrExact(row.cogs + row.packaging),
+          },
+          {
+            key: "profit",
+            header: "Profit",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.profit,
+            render: (row) => <Money value={row.profit} />,
+          },
+          {
+            key: "marginPct",
+            header: "Margin",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.marginPct,
+            render: (row) => pct(row.marginPct),
+          },
+          {
+            key: "result",
+            header: "Result",
+            sortable: true,
+            sortValue: (row) => row.result,
+            render: (row) => <ResultPill result={row.result} />,
+          },
+        ]}
+      />
     </div>
   );
 }

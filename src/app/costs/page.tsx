@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DataTable } from "@/components/DataTable";
 import { Banner, PageHeader } from "@/components/ui";
 
 type CostRow = {
@@ -26,17 +27,16 @@ export default function CostsPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function load() {
-    const [costRes, settingRes] = await Promise.all([fetch("/api/costs"), fetch("/api/settings")]);
-    const costJson = await costRes.json();
-    const settingJson = await settingRes.json();
-    if (!costRes.ok) throw new Error(costJson.error || "Could not load costs");
-    setCosts(costJson.costs || []);
-    if (settingRes.ok) setSettings(settingJson.settings);
-  }
-
   useEffect(() => {
-    load().catch((err: Error) => setError(err.message));
+    Promise.all([fetch("/api/costs"), fetch("/api/settings")])
+      .then(async ([costRes, settingRes]) => {
+        const costJson = await costRes.json();
+        const settingJson = await settingRes.json();
+        if (!costRes.ok) throw new Error(costJson.error || "Could not load costs");
+        setCosts(costJson.costs || []);
+        if (settingRes.ok) setSettings(settingJson.settings);
+      })
+      .catch((err: Error) => setError(err.message));
   }, []);
 
   function update(sku: string, field: "costPrice" | "packagingCost", value: string) {
@@ -122,49 +122,51 @@ export default function CostsPage() {
         </p>
       </section>
 
-      <section className="card table-wrap">
-        <table className="data">
-          <thead>
-            <tr>
-              <th>SKU</th>
-              <th>Product</th>
-              <th>Cost price ₹</th>
-              <th>Packaging ₹</th>
-            </tr>
-          </thead>
-          <tbody>
-            {costs.map((row) => (
-              <tr key={row.sku}>
-                <td className="font-medium">{row.sku}</td>
-                <td className="max-w-md text-ink-soft">{row.productName}</td>
-                <td>
-                  <input
-                    type="number"
-                    className="w-28 rounded-xl border border-line px-3 py-2"
-                    value={row.costPrice}
-                    onChange={(event) => update(row.sku, "costPrice", event.target.value)}
-                  />
-                </td>
-                <td>
-                  <input
-                    type="number"
-                    className="w-28 rounded-xl border border-line px-3 py-2"
-                    value={row.packagingCost}
-                    onChange={(event) => update(row.sku, "packagingCost", event.target.value)}
-                  />
-                </td>
-              </tr>
-            ))}
-            {!costs.length ? (
-              <tr>
-                <td colSpan={4} className="text-ink-soft">
-                  Upload orders or payments first. SKUs will appear here automatically.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </section>
+      <DataTable
+        rows={costs}
+        rowKey={(row) => row.sku}
+        searchPlaceholder="Search SKU or product"
+        searchText={(row) => `${row.sku} ${row.productName || ""}`}
+        empty="Upload orders or payments first. SKUs will appear here automatically."
+        columns={[
+          { key: "sku", header: "SKU", sortable: true, sortValue: (row) => row.sku, render: (row) => <span className="font-medium">{row.sku}</span> },
+          {
+            key: "productName",
+            header: "Product",
+            sortable: true,
+            sortValue: (row) => row.productName || "",
+            render: (row) => <span className="max-w-md text-ink-soft">{row.productName}</span>,
+          },
+          {
+            key: "costPrice",
+            header: "Cost price ₹",
+            sortable: true,
+            sortValue: (row) => row.costPrice,
+            render: (row) => (
+              <input
+                type="number"
+                className="w-28 rounded-xl border border-line px-3 py-2"
+                value={row.costPrice}
+                onChange={(event) => update(row.sku, "costPrice", event.target.value)}
+              />
+            ),
+          },
+          {
+            key: "packagingCost",
+            header: "Packaging ₹",
+            sortable: true,
+            sortValue: (row) => row.packagingCost,
+            render: (row) => (
+              <input
+                type="number"
+                className="w-28 rounded-xl border border-line px-3 py-2"
+                value={row.packagingCost}
+                onChange={(event) => update(row.sku, "packagingCost", event.target.value)}
+              />
+            ),
+          },
+        ]}
+      />
       <button type="button" onClick={saveCosts} className="mt-4 rounded-full bg-rose px-5 py-2.5 text-sm text-white">
         Save SKU costs
       </button>

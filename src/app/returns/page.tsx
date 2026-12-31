@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DataTable } from "@/components/DataTable";
 import { MonthFilters } from "@/components/MonthFilters";
 import { Banner, KpiCard, Money, PageHeader } from "@/components/ui";
 import { usePnlQuery } from "@/hooks/usePnlQuery";
@@ -50,39 +51,55 @@ export default function ReturnsPage() {
         <KpiCard label="Return shipping" value={inr(kpis.returnShipping)} tone="loss" />
         <KpiCard label="Forward shipping" value={inr(kpis.shipping)} />
       </div>
-      <div className="card table-wrap">
-        <table className="data">
-          <thead>
-            <tr>
-              <th>SKU</th>
-              <th>Orders</th>
-              <th>Returns</th>
-              <th>RTO</th>
-              <th>Return rate</th>
-              <th>Settlement</th>
-              <th>Profit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((row) => (
-              <tr key={row.sku}>
-                <td>
-                  <div className="font-medium">{row.sku}</div>
-                  <div className="text-xs text-ink-soft">{row.productName}</div>
-                </td>
-                <td>{row.orders}</td>
-                <td>{row.returns}</td>
-                <td>{row.rto}</td>
-                <td className={row.returnRate >= 20 ? "font-semibold text-loss" : ""}>{pct(row.returnRate)}</td>
-                <td>{inr(row.settlement)}</td>
-                <td>
-                  <Money value={row.profit} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        rows={products}
+        rowKey={(row) => row.sku}
+        resetKey={query}
+        searchPlaceholder="Search SKU or product"
+        searchText={(row) => `${row.sku} ${row.productName}`}
+        empty="No return rows for this month."
+        columns={[
+          {
+            key: "sku",
+            header: "SKU",
+            sortable: true,
+            sortValue: (row) => row.sku,
+            render: (row) => (
+              <>
+                <div className="font-medium">{row.sku}</div>
+                <div className="text-xs text-ink-soft">{row.productName}</div>
+              </>
+            ),
+          },
+          { key: "orders", header: "Orders", align: "right", sortable: true, sortValue: (row) => row.orders, render: (row) => row.orders },
+          { key: "returns", header: "Returns", align: "right", sortable: true, sortValue: (row) => row.returns, render: (row) => row.returns },
+          { key: "rto", header: "RTO", align: "right", sortable: true, sortValue: (row) => row.rto, render: (row) => row.rto },
+          {
+            key: "returnRate",
+            header: "Return rate",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.returnRate,
+            render: (row) => <span className={row.returnRate >= 20 ? "font-semibold text-loss" : ""}>{pct(row.returnRate)}</span>,
+          },
+          {
+            key: "settlement",
+            header: "Settlement",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.settlement,
+            render: (row) => inr(row.settlement),
+          },
+          {
+            key: "profit",
+            header: "Profit",
+            align: "right",
+            sortable: true,
+            sortValue: (row) => row.profit,
+            render: (row) => <Money value={row.profit} />,
+          },
+        ]}
+      />
     </div>
   );
 }

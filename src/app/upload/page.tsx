@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DataTable } from "@/components/DataTable";
 import { Banner, PageHeader } from "@/components/ui";
 
 type UploadRow = {
@@ -28,7 +29,12 @@ export default function UploadPage() {
   }
 
   useEffect(() => {
-    loadUploads().catch(() => undefined);
+    fetch("/api/uploads")
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (ok) setUploads(json.uploads || []);
+      })
+      .catch(() => undefined);
   }, []);
 
   async function send(kind: "orders" | "payments", files: FileList | null) {
@@ -116,47 +122,48 @@ export default function UploadPage() {
         </section>
       </div>
 
-      <section className="card mt-5 p-5">
-        <h2 className="font-display text-2xl">Upload history</h2>
-        <div className="table-wrap mt-3">
-          <table className="data">
-            <thead>
-              <tr>
-                <th>File</th>
-                <th>Type</th>
-                <th>Rows</th>
-                <th>Months</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {uploads.map((row) => (
-                <tr key={row._id}>
-                  <td>
-                    <div className="font-medium">{row.filename}</div>
-                    <div className="text-xs text-ink-soft">{row.notes}</div>
-                  </td>
-                  <td className="capitalize">{row.type}</td>
-                  <td>{row.rowCount}</td>
-                  <td>{(row.months || []).join(", ")}</td>
-                  <td>
-                    <button type="button" className="text-sm text-loss" onClick={() => remove(row._id)}>
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {!uploads.length ? (
-                <tr>
-                  <td colSpan={5} className="text-ink-soft">
-                    No files uploaded yet.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <div className="mt-5">
+        <h2 className="mb-3 font-display text-2xl">Upload history</h2>
+        <DataTable
+          rows={uploads}
+          rowKey={(row) => row._id}
+          searchPlaceholder="Search file name or month"
+          searchText={(row) => `${row.filename} ${row.type} ${(row.months || []).join(" ")} ${row.notes || ""}`}
+          empty="No files uploaded yet."
+          columns={[
+            {
+              key: "filename",
+              header: "File",
+              sortable: true,
+              sortValue: (row) => row.filename,
+              render: (row) => (
+                <>
+                  <div className="font-medium">{row.filename}</div>
+                  <div className="text-xs text-ink-soft">{row.notes}</div>
+                </>
+              ),
+            },
+            { key: "type", header: "Type", sortable: true, sortValue: (row) => row.type, render: (row) => <span className="capitalize">{row.type}</span> },
+            { key: "rowCount", header: "Rows", align: "right", sortable: true, sortValue: (row) => row.rowCount, render: (row) => row.rowCount },
+            {
+              key: "months",
+              header: "Months",
+              sortable: true,
+              sortValue: (row) => (row.months || []).join(", "),
+              render: (row) => (row.months || []).join(", "),
+            },
+            {
+              key: "actions",
+              header: "",
+              render: (row) => (
+                <button type="button" className="text-sm text-loss" onClick={() => remove(row._id)}>
+                  Delete
+                </button>
+              ),
+            },
+          ]}
+        />
+      </div>
     </div>
   );
 }

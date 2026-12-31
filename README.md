@@ -56,7 +56,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 1. Push this repo to GitHub.
 2. Import the project in Vercel.
-3. Add environment variables `MONGODB_URI`, `AUTH_USERNAME`, `AUTH_PASSWORD`, and `AUTH_SECRET`.
+3. Add environment variables `MONGODB_URI`, `AUTH_USERNAME`, `AUTH_PASSWORD`, and `AUTH_SECRET`. Use the real Atlas connection string for `MONGODB_URI`. The sample host `cluster0.example.mongodb.net` will fail with `querySrv ENOTFOUND`.
 4. Deploy.
 
 The backend is Next.js Route Handlers on Node.js, with MongoDB as the database. No separate server is required.
