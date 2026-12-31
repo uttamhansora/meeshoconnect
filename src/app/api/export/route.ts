@@ -39,6 +39,20 @@ export async function GET(request: Request) {
         row.returnRate,
         row.result,
       ].map(String));
+    } else if (type === "report") {
+      header = ["Section", "Name", "Orders", "Settlement", "Cost", "Profit", "Result"];
+      lines = [
+        ["Total", "Net profit", data.kpis.paidOrders, data.kpis.settlement, data.kpis.cogs + data.kpis.packaging, data.kpis.netProfit, data.kpis.netProfit >= 0 ? "profit" : "loss"],
+        ["Total", "Order profit", data.kpis.paidOrders, data.kpis.settlement, data.kpis.cogs + data.kpis.packaging, data.kpis.orderProfit, ""],
+        ["Total", "Ads", "", "", "", data.kpis.ads, ""],
+        ["Total", "Referral", "", "", "", data.kpis.referral, ""],
+        ["Total", "Compensation", "", "", "", data.kpis.compensation, ""],
+        ...data.monthly.map((row) => ["Month", row.month, row.orders, row.settlement, "", row.profit, row.profit >= 0 ? "profit" : "loss"]),
+        ...data.products.map((row) => ["Product", `${row.sku} ${row.productName}`, row.orders, row.settlement, row.cogs + row.packaging, row.profit, row.result]),
+        ...data.orders
+          .filter((row) => row.paid)
+          .map((row) => ["Order", `${row.subOrderNo} ${row.sku}`, 1, row.settlement, row.cogs + row.packagingCost, row.profit, row.result]),
+      ].map((row) => row.map(String));
     } else {
       header = ["Sub Order No", "Order Date", "Payment Date", "SKU", "Product", "State", "Order Status", "Payment Status", "Listed Price", "Settlement", "COGS", "Packaging", "Profit", "Result"];
       lines = data.orders.map((row) => [

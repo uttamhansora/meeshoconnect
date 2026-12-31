@@ -39,6 +39,7 @@ function ProductsView() {
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [profitCount, setProfitCount] = useState(0);
   const [lossCount, setLossCount] = useState(0);
+  const [totalProfit, setTotalProfit] = useState(0);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -50,6 +51,7 @@ function ProductsView() {
         const rows = (json.products || []) as ProductRow[];
         setProfitCount(rows.filter((row) => row.result === "profit").length);
         setLossCount(rows.filter((row) => row.result === "loss").length);
+        setTotalProfit(rows.reduce((sum, row) => sum + row.profit, 0));
         setProducts(result === "all" ? rows : rows.filter((row) => row.result === result));
         setError("");
       })
@@ -82,7 +84,13 @@ function ProductsView() {
         </a>
       </div>
 
-      <div className="mb-5 grid gap-3 md:grid-cols-2">
+      <div className="mb-5 grid gap-3 md:grid-cols-3">
+        <div className={`card p-4 ${totalProfit >= 0 ? "bg-profit-soft" : "bg-loss-soft"}`}>
+          <div className="text-xs uppercase tracking-[0.14em] text-ink-soft">Total product profit</div>
+          <div className="mt-1 font-display text-3xl">
+            <Money value={totalProfit} />
+          </div>
+        </div>
         <div className="card bg-profit-soft p-4">
           <div className="text-xs uppercase tracking-[0.14em] text-profit">In profit</div>
           <div className="mt-1 font-display text-3xl">{profitCount} products</div>

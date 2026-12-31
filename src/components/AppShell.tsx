@@ -25,7 +25,7 @@ const NAV = [
   { href: "/costs", label: "SKU costs", icon: CircleDollarSign },
   { href: "/returns", label: "Returns & RTO", icon: RotateCcw },
   { href: "/ads", label: "Ads & extras", icon: Wallet },
-  { href: "/reports", label: "Reports", icon: FileSpreadsheet },
+  { href: "/reports", label: "Profit report", icon: FileSpreadsheet },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

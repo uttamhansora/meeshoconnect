@@ -28,6 +28,7 @@ export default function OrdersPage() {
   const [q, setQ] = useState("");
   const [result, setResult] = useState("all");
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [kpis, setKpis] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export default function OrdersPage() {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Could not load orders");
         setOrders(json.orders || []);
+        setKpis(json.kpis || null);
         setError("");
       })
       .catch((err: Error) => setError(err.message));
@@ -54,6 +56,30 @@ export default function OrdersPage() {
         actions={<MonthFilters months={months} month={month} basis={basis} onMonth={setMonth} onBasis={setBasis} />}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
+      {kpis ? (
+        <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className={`card p-4 ${kpis.netProfit >= 0 ? "bg-profit-soft" : "bg-loss-soft"}`}>
+            <div className="text-xs uppercase tracking-[0.14em] text-ink-soft">Total profit</div>
+            <div className="mt-2 font-display text-3xl">
+              <Money value={kpis.netProfit} />
+            </div>
+          </div>
+          <div className="card p-4">
+            <div className="text-xs uppercase tracking-[0.14em] text-ink-soft">Order profit</div>
+            <div className="mt-2 font-display text-3xl">
+              <Money value={kpis.orderProfit} />
+            </div>
+          </div>
+          <div className="card bg-profit-soft p-4">
+            <div className="text-xs uppercase tracking-[0.14em] text-profit">Profit orders</div>
+            <div className="mt-2 font-display text-3xl">{kpis.profitOrders}</div>
+          </div>
+          <div className="card bg-loss-soft p-4">
+            <div className="text-xs uppercase tracking-[0.14em] text-loss">Loss orders</div>
+            <div className="mt-2 font-display text-3xl">{kpis.lossOrders}</div>
+          </div>
+        </div>
+      ) : null}
       <div className="mb-4 flex flex-wrap gap-2">
         <input
           value={q}

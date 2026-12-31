@@ -34,7 +34,6 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!ready) return;
-    setLoading(true);
     fetch(`/api/dashboard?${query}`)
       .then(async (res) => {
         const json = await res.json();
@@ -78,6 +77,24 @@ export default function DashboardPage() {
 
       {kpis && !empty ? (
         <>
+          <section className={`card mb-4 p-6 ${kpis.netProfit >= 0 ? "bg-profit-soft" : "bg-loss-soft"}`}>
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-soft">Total profit</div>
+                <div className={`mt-2 font-display text-5xl ${kpis.netProfit >= 0 ? "text-profit" : "text-loss"}`}>
+                  {inrExact(kpis.netProfit)}
+                </div>
+                <p className="mt-2 max-w-2xl text-sm text-ink-soft">
+                  {monthLabel(month)} after settlement, SKU cost, packaging, ads, referral and compensation.
+                  Order profit {inrExact(kpis.orderProfit)} · {kpis.profitOrders} profit orders · {kpis.lossOrders} loss orders.
+                </p>
+              </div>
+              <Link href="/reports" className="rounded-full bg-ink px-4 py-2 text-sm text-white">
+                Open complete profit report
+              </Link>
+            </div>
+          </section>
+
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               label="Net profit"

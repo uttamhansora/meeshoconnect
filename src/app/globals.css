@@ -58,6 +58,10 @@ a {
   text-decoration: none;
 }
 
+a.text-white {
+  color: #fff;
+}
+
 button,
 input,
 select {

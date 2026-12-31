@@ -275,12 +275,18 @@ export async function buildPnl(month?: string | null, basis: MonthBasis = "order
     if (!key) continue;
     adsByMonth.set(key, (adsByMonth.get(key) || 0) + (item.totalAdsCost || 0));
   }
+  const extrasByMonth = new Map<string, number>();
+  for (const item of adjustments) {
+    if (!item.month) continue;
+    extrasByMonth.set(item.month, (extrasByMonth.get(item.month) || 0) + (item.amount || 0));
+  }
   const monthly = [...monthlyMap.values()]
     .map((item) => ({
       ...item,
       settlement: round2(item.settlement),
       ads: round2(adsByMonth.get(item.month) || 0),
-      profit: round2(item.profit + (adsByMonth.get(item.month) || 0)),
+      extras: round2(extrasByMonth.get(item.month) || 0),
+      profit: round2(item.profit + (adsByMonth.get(item.month) || 0) + (extrasByMonth.get(item.month) || 0)),
     }))
     .sort((a, b) => a.month.localeCompare(b.month));
 
